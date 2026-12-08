@@ -48,6 +48,8 @@ function HomePage({ onOrganizers }: { onOrganizers: () => void }) {
   useEffect(() => {
     fetch('/api/teams').then(async (response) => {
       if (!response.ok) throw new Error('offline')
+      const contentType = response.headers.get('content-type') ?? ''
+      if (!contentType.includes('application/json')) throw new Error('API ยังไม่ได้ถูก deploy ที่ /api/teams')
       const data = await response.json() as { teams: Team[] }
       setTeams(data.teams)
     }).catch(() => setTeamError('เชื่อมต่อรายการทีมไม่ได้ในขณะนี้'))
@@ -67,7 +69,8 @@ function HomePage({ onOrganizers }: { onOrganizers: () => void }) {
     setFormStatus('submitting')
     try {
       const response = await fetch('/api/teams', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(form) })
-      const data = await response.json() as { application?: { applicationCode: string }; message?: string }
+      const contentType = response.headers.get('content-type') ?? ''
+      const data = contentType.includes('application/json') ? await response.json() as { application?: { applicationCode: string }; message?: string } : { message: 'API ยังไม่ได้ถูก deploy ที่ /api/teams' }
       if (!response.ok) throw new Error(data.message || 'ส่งใบสมัครไม่สำเร็จ')
       setApplicationCode(data.application?.applicationCode || '')
       setFormStatus('success')

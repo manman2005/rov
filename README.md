@@ -58,7 +58,7 @@ npm run build
 
 ## Deploy ด้วย Vercel + Supabase
 
-โครงนี้เตรียม entrypoint สำหรับ Vercel ไว้ที่ `index.ts` แล้ว โดย Vercel จะใช้ Express app เป็น serverless function ส่วน frontend จะ build เป็น Vite static output ที่ `dist`; `server/index.ts` ยังใช้รัน local แบบเดิมได้
+โครงนี้เตรียม Vercel Functions ไว้ที่ `api/health.ts` และ `api/teams.ts` โดยใช้ shared Express app จาก `server/vercel-app.ts`; frontend จะ build เป็น Vite static output ที่ `dist` และ `server/index.ts` ยังใช้รัน local แบบเดิมได้
 
 ### 1. สร้างฐานข้อมูลใน Supabase
 
