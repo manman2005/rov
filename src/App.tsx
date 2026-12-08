@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
+  ArrowLeft,
   ArrowRight,
   Check,
   ChevronDown,
   ClipboardList,
-  GraduationCap,
+  ExternalLink,
+  ImagePlus,
   Info,
   Menu,
   ShieldCheck,
@@ -23,7 +25,18 @@ const blankMember = (): Member => ({ fullName: '', studentId: '', email: '', pho
 const initialForm = (): FormState => ({ teamName: '', teamType: 'school', institution: '', educationLevel: 'upper-secondary', coach: blankMember(), starters: Array.from({ length: 5 }, blankMember), substitute: blankMember() })
 const navItems = [['home', 'หน้าหลัก'], ['rules', 'ระเบียบและกติกา'], ['scoring', 'การนับคะแนน'], ['sponsors', 'ผู้สนับสนุน'], ['teams', 'ทีมที่สมัคร'], ['organizers', 'คณะผู้จัดทำ']] as const
 
-function App() {
+type OrganizerPerson = { id: string; name: string; studentId: string; role?: string }
+type OrganizerGroup = { title: string; eyebrow: string; people: OrganizerPerson[] }
+
+const organizerGroups: OrganizerGroup[] = [
+  { eyebrow: 'CREATIVE TEAM', title: 'ทีมกราฟิก', people: [{ id: 'graphic-patthapol', name: 'ภัทรพล นวลคำ', studentId: '691513012' }] },
+  { eyebrow: 'CASTING TEAM', title: 'ทีมพากย์ / พิธีกร', people: [{ id: 'caster-wuttinan', name: 'วุฒินันท์ วงค์เรือน', studentId: '691513002' }, { id: 'caster-peerawit', name: 'พีรวิชญ์ คิริรัตน์', studentId: '691513010' }] },
+  { eyebrow: 'STAFF TEAM', title: 'รับสมัคร / ลงทะเบียน / กรรมการ', people: [{ id: 'staff-natthawut', name: 'ณัฐวุฒน์ จันแปงเงิน', studentId: '691513011' }, { id: 'staff-banyaphon', name: 'บัญญพนต์ สิทธิโสด', studentId: '691513014' }, { id: 'staff-nattaphon', name: 'ณัฐพล โลนันท์', studentId: '691513004' }, { id: 'staff-papinwit', name: 'ปภินวิทย์ สันธานเดชา', studentId: '691513009' }, { id: 'staff-nanthiphat', name: 'นันธิภัทร คำน้อย', studentId: '691513017' }, { id: 'staff-theerapat', name: 'ธีระภัทร์ คำมูล', studentId: '691513003' }, { id: 'staff-apichat', name: 'อภิชาติ สวัสดี', studentId: '691513016' }, { id: 'staff-theeranai', name: 'ธีรนัย แสนสี', studentId: '691513015' }, { id: 'staff-phuriyot', name: 'ภูริยศพงษ์ ประชุม', studentId: '691513006' }] },
+  { eyebrow: 'LIVE STREAM TEAM', title: 'ทีมไลฟ์สตรีม', people: [{ id: 'stream-thanachot', name: 'ธนโชติ อินต๊ะ', studentId: '691513005' }, { id: 'stream-pariwat', name: 'ปริวัชร์ ศรีผาย', studentId: '691513008' }, { id: 'stream-woramet', name: 'วรเมธ บุญชัย', studentId: '691513007' }] },
+  { eyebrow: 'EXECUTIVE TEAM', title: 'ฝ่ายบริหารการแข่งขัน', people: [{ id: 'executive-chair', name: 'นาย ณัฐวุฒน์ จันแปงเงิน', studentId: '691513011', role: 'ประธานจัดการแข่งขัน' }, { id: 'executive-vice', name: 'นาย พีรวิชญ์ คิริรัตน์', studentId: '691513010', role: 'รองประธานจัดการแข่งขัน' }, { id: 'executive-secretary', name: 'นาย วุฒินันท์ วงค์เรือน', studentId: '691513002', role: 'เลขานุการจัดการแข่งขัน' }] },
+]
+
+function HomePage({ onOrganizers }: { onOrganizers: () => void }) {
   const [active, setActive] = useState('home')
   const [menuOpen, setMenuOpen] = useState(false)
   const [teams, setTeams] = useState<Team[]>([])
@@ -67,9 +80,9 @@ function App() {
 
   return <div className="site-shell">
     <header className="site-header">
-      <button className="brand" onClick={() => scrollTo('home')} aria-label="กลับหน้าหลัก"><span className="brand-mark"><Swords size={19} strokeWidth={2.5} /></span><span><b>CRRU</b><small>ROV 2027</small></span></button>
+      <button className="brand" onClick={() => scrollTo('home')} aria-label="กลับหน้าหลัก"><img className="brand-logo" src="/crru-logo.png" alt="มหาวิทยาลัยราชภัฏเชียงราย" /></button>
       <button className="mobile-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'ปิดเมนู' : 'เปิดเมนู'} aria-expanded={menuOpen}>{menuOpen ? <X /> : <Menu />}</button>
-      <nav className={menuOpen ? 'main-nav is-open' : 'main-nav'} aria-label="เมนูหลัก">{navItems.map(([id, label]) => <button key={id} className={active === id ? 'nav-link is-active' : 'nav-link'} onClick={() => scrollTo(id)}>{label}</button>)}<button className="nav-apply" onClick={() => scrollTo('apply')}>สมัครแข่ง <ArrowRight size={16} /></button></nav>
+      <nav className={menuOpen ? 'main-nav is-open' : 'main-nav'} aria-label="เมนูหลัก">{navItems.map(([id, label]) => <button key={id} className={active === id ? 'nav-link is-active' : 'nav-link'} onClick={() => id === 'organizers' ? onOrganizers() : scrollTo(id)}>{label}</button>)}<button className="nav-apply" onClick={() => scrollTo('apply')}>สมัครแข่ง <ArrowRight size={16} /></button></nav>
     </header>
 
     <main>
@@ -82,17 +95,99 @@ function App() {
 
       <section id="sponsors" className="sponsor-section page-section" aria-labelledby="sponsor-title"><div className="sponsor-heading"><div><span className="eyebrow">POWERED BY / PARTNERS</span><h2 id="sponsor-title">พื้นที่สำหรับ<br /><em>ผู้สนับสนุน</em></h2></div><p>ร่วมเป็นพลังให้สนามแข่งของคนรุ่นใหม่ พื้นที่นี้ออกแบบไว้สำหรับวางโลโก้และชื่อแบรนด์ของผู้สนับสนุน</p></div><div className="sponsor-grid"><div className="sponsor-slot sponsor-main"><span>MAIN PARTNER</span><strong>LOGO AREA</strong><small>พื้นที่โลโก้หลัก</small></div><div className="sponsor-slot"><span>OFFICIAL PARTNER</span><strong>LOGO AREA</strong><small>พื้นที่โลโก้ผู้สนับสนุน</small></div><div className="sponsor-slot"><span>OFFICIAL PARTNER</span><strong>LOGO AREA</strong><small>พื้นที่โลโก้ผู้สนับสนุน</small></div></div></section>
 
-      <section id="rules" className="content-section page-section"><SectionIntro number="01" title="ระเบียบและกติกา" lead="เล่นให้สุด แข่งขันอย่างแฟร์ และเคารพคู่แข่งทุกคน" /><div className="rule-grid"><RuleCard icon={<Users />} title="องค์ประกอบทีม" text="ผู้เล่นตัวจริง 5 คน ผู้เล่นสำรอง 1 คน และผู้รับรองทีม 1 คนต่อทีม" /><RuleCard icon={<ShieldCheck />} title="คุณสมบัติผู้สมัคร" text="นักกีฬาต้องกำลังเรียน ม.4–ม.6 หรือ ปวช.1–ปวช.3 สมัครได้ทั้งทีมโรงเรียนและทีมอิสระ" /><RuleCard icon={<Swords />} title="รูปแบบการแข่งขัน" text="Single Elimination สูงสุด 32 ทีม รอบ 32/16/8 ทีมแข่ง BO1 และรอบ 4 ทีมสุดท้ายแข่ง BO3" /></div><div className="notice"><Info size={19} /><p><b>กำหนดการและข้อกำหนด</b> รับสมัคร 1–31 ม.ค. 2570 · ประชุมทีมและจับสลาก 2 ก.พ. ผ่าน Discord · แข่งขัน 13 ก.พ. 2570 · ผู้เล่น 1 คนลงได้ 1 ทีม · บัญชีต้องเลเวล 20+ และห้ามใช้ Cheat/Hack หรือ Bug ในการแข่งขัน</p></div></section>
+      <section id="rules" className="content-section page-section"><SectionIntro number="01" title="ระเบียบและกติกา" lead="เล่นให้สุด แข่งขันอย่างแฟร์ และเคารพคู่แข่งทุกคน" /><div className="rule-grid"><RuleCard icon={<Users />} title="องค์ประกอบทีม" text="ผู้เล่นตัวจริง 5 คน ผู้เล่นสำรอง 1 คน และผู้รับรองทีม 1 คนต่อทีม" /><RuleCard icon={<ShieldCheck />} title="คุณสมบัติผู้สมัคร" text="นักกีฬาต้องกำลังเรียน ม.4–ม.6 หรือ ปวช.1–ปวช.3 สมัครได้ทั้งทีมโรงเรียนและทีมอิสระ" /><RuleCard icon={<Swords />} title="รูปแบบการแข่งขัน" text="Single Elimination สูงสุด 32 ทีม รอบ 32/16/8 ทีมแข่ง BO1 และรอบ 4 ทีมสุดท้ายแข่ง BO3" /></div><div className="notice"><Info size={19} /><p><b>กำหนดการและข้อกำหนด</b> รับสมัคร 1–31 ม.ค. 2570 · ประชุมทีมและจับสลาก 2 ก.พ. ผ่าน Discord · แข่งขัน 13 ก.พ. 2570 · ผู้เล่น 1 คนลงได้ 1 ทีม · บัญชีต้องเลเวล 20+ และห้ามใช้ Cheat/Hack หรือ Bug ในการแข่งขัน</p><a className="discord-link" href="https://discord.gg/hpsHF3vfRn" target="_blank" rel="noreferrer">เข้าร่วม Discord <ExternalLink size={15} /></a></div></section>
 
       <section id="scoring" className="dark-section page-section"><div className="scoring-layout"><SectionIntro number="02" title="การนับคะแนน" lead="การแข่งขันใช้ระบบแพ้คัดออก จึงไม่มีคะแนนสะสมระหว่างสายแข่ง ใช้ Custom Match 5v5 Tournament Mode" dark /><div className="score-table"><div className="score-row score-head"><span>รอบการแข่งขัน</span><b>รูปแบบ</b></div><div className="score-row"><span><i className="score-icon win">01</i>รอบ 32 / 16 / 8 ทีม</span><b>BO1</b></div><div className="score-row"><span><i className="score-icon draw">03</i>รอบรองชนะเลิศ</span><b>BO3</b></div><div className="score-row"><span><i className="score-icon loss">F</i>รอบชิงชนะเลิศ</span><b>BO3</b></div></div></div><div className="prize-strip"><span>เงินรางวัล</span><b>ชนะเลิศ ฿3,000</b><b>รอง 1 ฿2,000</b><b>รอง 2 ฿1,500</b><b>รอง 3 ฿500</b></div></section>
 
       <section id="teams" className="content-section page-section"><SectionIntro number="03" title="ทีมที่สมัคร" lead="รายชื่อทีมที่ก้าวเข้ามาท้าชิงในสนาม CRRU 2027" /><div className="team-list">{teams.length > 0 ? teams.map((team, index) => <div className="team-row" key={`${team.applicationCode}-${index}`}><span className="team-number">{String(index + 1).padStart(2, '0')}</span><div className="team-info"><b>{team.teamName}</b><span>{team.educationLevel === 'vocational' ? 'ปวช.1–ปวช.3' : 'ม.4–ม.6'}</span></div><span className="team-status">{team.status === 'approved' ? 'ผ่านการตรวจสอบ' : 'รอตรวจสอบ'}</span></div>) : <div className="empty-teams"><ClipboardList size={28} /><b>{teamError || 'ยังไม่มีรายชื่อทีม'}</b><span>ทีมของคุณอาจเป็นทีมแรกที่ได้ลงชื่อในสนามนี้</span></div>}</div></section>
 
-      <section id="organizers" className="organizers-section page-section"><SectionIntro number="04" title="คณะผู้จัดทำ" lead="ทีมงานที่ดูแลกติกา การรับสมัคร และบรรยากาศการแข่งขัน" /><div className="organizer-grid"><div className="organizer-card featured"><span>CHAIRPERSON</span><GraduationCap size={27} /><b>นาย ณัฐวุฒน์ จันแปงเงิน</b><p>ประธานจัดการแข่งขัน</p></div><div className="organizer-card"><span>VICE CHAIRPERSON</span><Trophy size={27} /><b>นาย พีรวิชญ์ คิริรัตน์</b><p>รองประธานจัดการแข่งขัน</p></div><div className="organizer-card"><span>SECRETARY</span><ClipboardList size={27} /><b>นาย วุฒินันท์ วงค์เรือน</b><p>เลขานุการจัดการแข่งขัน</p></div></div></section>
 
       <section id="apply" className="apply-section page-section"><div className="apply-heading"><div><span className="eyebrow">APPLICATION / 2027</span><h2>พร้อมหรือยัง?<br /><em>มารวมทีมกัน</em></h2></div><p>กรอกข้อมูลให้ครบถ้วนเพื่อยืนยันสิทธิ์ในการเข้าร่วมการแข่งขัน</p></div>{formStatus === 'success' ? <div className="success-panel"><div className="success-icon"><Check /></div><span className="eyebrow">APPLICATION RECEIVED</span><h3>ส่งใบสมัครเรียบร้อยแล้ว</h3><p>บันทึกเลขอ้างอิงนี้ไว้สำหรับติดตามสถานะการสมัครของทีม</p><strong>{applicationCode}</strong><button className="button button-light" onClick={() => { setForm(initialForm()); setFormStatus('idle') }}>สมัครทีมอื่น</button></div> : <form className="application-form" onSubmit={submitApplication}><FormBlock title="ข้อมูลทีม" hint="รับสมัครสูงสุด 32 ทีม ตามลำดับการสมัคร"><Field label="ชื่อทีม" value={form.teamName} onChange={(value) => setForm((current) => ({ ...current, teamName: value }))} placeholder="เช่น CRRU Phoenix" required /><label className="field"><span>ประเภททีม<i>*</i></span><select value={form.teamType} onChange={(event) => setForm((current) => ({ ...current, teamType: event.target.value as FormState['teamType'] }))} required><option value="school">ตัวแทนโรงเรียน / สถานศึกษา</option><option value="independent">ทีมอิสระ</option></select></label><Field label="โรงเรียน / สถานศึกษา / ชื่อทีมอิสระ" value={form.institution} onChange={(value) => setForm((current) => ({ ...current, institution: value }))} placeholder="เช่น โรงเรียนสาธิตเชียงราย" required /><label className="field"><span>ระดับการศึกษา<i>*</i></span><select value={form.educationLevel} onChange={(event) => setForm((current) => ({ ...current, educationLevel: event.target.value as FormState['educationLevel'] }))} required><option value="upper-secondary">มัธยมศึกษาตอนปลาย (ม.4–ม.6)</option><option value="vocational">ประกาศนียบัตรวิชาชีพ (ปวช.1–ปวช.3)</option></select></label></FormBlock><FormBlock title="ผู้รับรองทีม" hint="อาจารย์ที่ปรึกษา (ทีมโรงเรียน) หรือผู้จัดการทีม (ทีมอิสระ)"><MemberFields member={form.coach} onChange={(field, value) => updateMember('coach', field, value)} /></FormBlock><FormBlock title={`ผู้เล่นตัวจริง (${rosterFilled}/5)`} hint="กรอกให้ครบ 5 คน"><div className="starter-grid">{form.starters.map((member, index) => <div className="player-card" key={index}><b><span>{String(index + 1).padStart(2, '0')}</span> STARTER</b><MemberFields member={member} onChange={(field, value) => updateStarter(index, field, value)} /></div>)}</div></FormBlock><FormBlock title="ผู้เล่นสำรอง" hint="1 คนต่อทีม"><MemberFields member={form.substitute} onChange={(field, value) => updateMember('substitute', field, value)} /></FormBlock>{formStatus === 'error' && <div className="form-error" role="alert"><Info size={17} />{teamError}</div>}<div className="form-submit"><p>การสมัครไม่มีค่าใช้จ่าย และข้อมูลจะใช้เพื่อการจัดการแข่งขันเท่านั้น</p><button className="button button-primary" disabled={formStatus === 'submitting'}>{formStatus === 'submitting' ? 'กำลังส่งข้อมูล...' : 'ยืนยันการสมัครทีม'} <ArrowRight size={18} /></button></div></form>}</section>
     </main>
-    <footer><div className="brand"><span className="brand-mark"><Swords size={18} /></span><span><b>CRRU</b><small>ROV 2027</small></span></div><span>Built for the next generation of players.</span><span>© 2027 CRRU E-Sport Championship</span></footer>
+    <footer><div className="brand"><img className="brand-logo" src="/crru-logo.png" alt="มหาวิทยาลัยราชภัฏเชียงราย" /></div><span>Built for the next generation of players.</span><span>© 2027 CRRU E-Sport Championship</span></footer>
+  </div>
+}
+
+function App() {
+  const [path, setPath] = useState(() => window.location.pathname)
+
+  useEffect(() => {
+    const handlePopState = () => setPath(window.location.pathname)
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [])
+
+  const navigate = (nextPath: string) => {
+    window.history.pushState({}, '', nextPath)
+    setPath(nextPath)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  return path === '/organizers' ? <OrganizersPage onHome={() => navigate('/')} /> : <HomePage onOrganizers={() => navigate('/organizers')} />
+}
+
+const organizerPhotoStorageKey = 'crru-organizer-photos'
+const acceptedPhotoTypes = ['image/jpeg', 'image/png', 'image/webp']
+
+function OrganizersPage({ onHome }: { onHome: () => void }) {
+  const [photos, setPhotos] = useState<Record<string, string>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(organizerPhotoStorageKey) ?? '{}') as Record<string, string>
+    } catch {
+      return {}
+    }
+  })
+  const [photoError, setPhotoError] = useState('')
+
+  const addPhoto = (personId: string, file: File | undefined) => {
+    if (!file) return
+    if (!acceptedPhotoTypes.includes(file.type)) {
+      setPhotoError('รองรับเฉพาะไฟล์ JPG, PNG หรือ WebP')
+      return
+    }
+    if (file.size > 512 * 1024) {
+      setPhotoError('รูปต้องมีขนาดไม่เกิน 512KB')
+      return
+    }
+
+    const reader = new FileReader()
+    reader.onload = () => {
+      if (typeof reader.result !== 'string') return
+      setPhotos((current) => {
+        const next = { ...current, [personId]: reader.result as string }
+        try {
+          localStorage.setItem(organizerPhotoStorageKey, JSON.stringify(next))
+        } catch {
+          setPhotoError('พื้นที่จัดเก็บรูปใน browser เต็ม กรุณาลบรูปเดิมก่อน')
+        }
+        return next
+      })
+      setPhotoError('')
+    }
+    reader.readAsDataURL(file)
+  }
+
+  const removePhoto = (personId: string) => {
+    setPhotos((current) => {
+      const next = { ...current }
+      delete next[personId]
+      localStorage.setItem(organizerPhotoStorageKey, JSON.stringify(next))
+      return next
+    })
+  }
+
+  return <div className="organizer-page site-shell">
+    <header className="site-header organizer-page-header">
+      <button className="brand" onClick={onHome} aria-label="กลับหน้าหลัก"><img className="brand-logo" src="/crru-logo.png" alt="มหาวิทยาลัยราชภัฏเชียงราย" /></button>
+      <button className="organizer-back" onClick={onHome}><ArrowLeft size={17} /> กลับหน้าหลัก</button>
+    </header>
+    <main>
+      <section className="organizer-hero"><span className="eyebrow">THE PEOPLE BEHIND THE MATCH</span><h1>คณะผู้จัดทำ<br /><em>CRRU 2027</em></h1><p>ทีมงานเบื้องหลังการแข่งขัน ผู้ดูแลทุกจังหวะตั้งแต่การรับสมัครจนถึงเสียงสุดท้ายในสนาม</p><div className="organizer-hero-meta"><span>TEAM DIRECTORY</span><b>{organizerGroups.reduce((total, group) => total + group.people.length, 0)} MEMBERS</b></div></section>
+      <section className="organizer-directory" aria-label="รายชื่อคณะผู้จัดทำ">{organizerGroups.map((group) => <section className="organizer-group" key={group.title}><div className="organizer-group-heading"><span className="section-number">{group.eyebrow}</span><h2>{group.title}</h2><span>{String(group.people.length).padStart(2, '0')} PEOPLE</span></div><div className="organizer-people-grid">{group.people.map((person) => <article className="organizer-person-card" key={person.id}><div className="organizer-photo-wrap"><label className="organizer-photo" htmlFor={`photo-${person.id}`}>{photos[person.id] ? <img src={photos[person.id]} alt={`รูปของ ${person.name}`} /> : <span><ImagePlus size={23} /><b>เพิ่มรูป</b><small>JPG / PNG / WEBP</small></span>}<input id={`photo-${person.id}`} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => addPhoto(person.id, event.target.files?.[0])} /></label>{photos[person.id] && <button className="remove-photo" type="button" onClick={() => removePhoto(person.id)}>ลบรูป</button>}</div><div className="organizer-person-copy"><span className="organizer-person-index">{person.id.split('-').pop()?.toUpperCase()}</span><h3>{person.name}</h3><p>{person.role ?? group.title}</p><small>รหัส {person.studentId}</small></div></article>)}</div></section>)}</section>
+      {photoError && <p className="photo-error" role="alert">{photoError}</p>}
+      <p className="photo-note"><ImagePlus size={16} /> รูปที่เพิ่มจะเก็บไว้ใน browser เครื่องนี้เท่านั้น ยังไม่ถูกอัปโหลดขึ้น server</p>
+    </main>
+    <footer><div className="brand"><img className="brand-logo" src="/crru-logo.png" alt="มหาวิทยาลัยราชภัฏเชียงราย" /></div><span>CRRU 2027 E-Sport Championship RoV</span><span>© 2027 CRRU E-Sport Championship</span></footer>
   </div>
 }
 

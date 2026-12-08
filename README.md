@@ -55,3 +55,62 @@ npm run build
 - อนุมัติ/ปฏิเสธทีมและ export รายชื่อ
 - ตั้งค่ากติกาและคะแนนจากหลังบ้าน
 - ตารางสายแข่งและผลการแข่งขันแบบสด
+
+## Deploy ด้วย Vercel + Supabase
+
+โครงนี้เตรียม entrypoint สำหรับ Vercel ไว้ที่ `index.ts` แล้ว โดย Vercel จะใช้ Express app เป็น serverless function ส่วน frontend จะ build เป็น Vite static output ที่ `dist`; `server/index.ts` ยังใช้รัน local แบบเดิมได้
+
+### 1. สร้างฐานข้อมูลใน Supabase
+
+1. เข้า https://supabase.com/dashboard แล้วกด **New project**
+2. ตั้งชื่อ project และ database password แล้วรอให้สถานะพร้อม
+3. เปิด **SQL Editor → New query**
+4. คัดลอกเนื้อหาจาก `server/schema.sql` ไปวาง แล้วกด **Run**
+5. เปิด **Connect → Transaction pooler** แล้วคัดลอก connection URI สำหรับ serverless; เก็บ password ไว้เป็นความลับ ห้ามใส่ใน Git
+6. ตรวจใน **Table Editor** ว่ามีตาราง `teams` และ `team_members`
+
+ถ้าเป็นฐานข้อมูลที่เคยสร้างจาก MVP เดิม ให้รัน `server/migrations/002_rules-fields.sql` ต่อจาก schema เดิมแทนการรันซ้ำบนฐานใหม่
+
+### 2. push โปรเจกต์ขึ้น GitHub
+
+```powershell
+git init
+git add .
+git commit -m "prepare CRRU ROV championship for deployment"
+git branch -M main
+git remote add origin https://github.com/<บัญชี>/<ชื่อ-repo>.git
+git push -u origin main
+```
+
+ตรวจให้แน่ใจก่อน push ว่าไม่มี `.env` หรือค่า `DATABASE_URL` ในไฟล์ที่ commit; `.gitignore` ของโปรเจกต์กัน `.env` ไว้แล้ว
+
+### 3. Import เข้า Vercel
+
+1. เข้า https://vercel.com/new แล้วเลือก GitHub repository นี้
+2. Framework เลือก **Vite** ถ้า Vercel ถาม
+3. Build Command: `npm run build`
+4. Output Directory: `dist`
+5. กด **Deploy** หลังตั้ง environment variables ด้านล่าง
+
+### 4. เพิ่ม Environment Variables ใน Vercel
+
+ไปที่ **Project → Settings → Environment Variables** แล้วเพิ่มอย่างน้อย:
+
+| Key | Value | Environment |
+| --- | --- | --- |
+| `DATABASE_URL` | URI จาก Supabase **Transaction pooler** | Production, Preview |
+| `CORS_ORIGIN` | URL เว็บ Vercel เช่น `https://ชื่อโปรเจกต์.vercel.app` | Production |
+
+ค่าเหล่านี้ต้องใส่ใน Vercel ไม่ใช่ใน source code; การแก้ environment variables จะมีผลกับ deployment ใหม่ ดังนั้นให้กด **Redeploy** หลังบันทึก
+
+### 5. ตรวจหลัง deploy
+
+เปิด URL ที่ Vercel ให้มา แล้วตรวจ:
+
+- `/` หน้าเว็บโหลดและ assets จาก `public/` เช่นโลโก้ CRRU แสดง
+- `/organizers` เปิดหน้าคณะผู้จัดทำแยก
+- กดสมัครทีมแล้วข้อมูลส่งไป `/api/teams`
+- เปิด Vercel **Deployments → Functions → Logs** ถ้า API ตอบ 503
+- เปิด Supabase **Table Editor** ตรวจว่าข้อมูลทีมและสมาชิกถูกบันทึก
+
+ถ้าเปิดหน้าเว็บได้แต่สมัครไม่ได้ ให้ตรวจ 3 จุดตามลำดับ: `DATABASE_URL` ใช้ Transaction pooler, Vercel redeploy หลังเพิ่ม env และ Supabase รัน `server/schema.sql` แล้ว

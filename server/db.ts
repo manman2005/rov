@@ -22,7 +22,7 @@ function applicationCode(): string {
 }
 
 export function createPostgresRepository(connectionString: string): TeamRepository {
-  const pool = new Pool({ connectionString })
+  const pool = new Pool({ connectionString, max: 1, connectionTimeoutMillis: 10000 })
 
   return {
     async createTeam(input) {
