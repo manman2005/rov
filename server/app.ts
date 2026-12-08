@@ -27,7 +27,8 @@ export function createApp(repository: TeamRepository) {
     try {
       const teams = await repository.listTeams()
       response.json({ teams })
-    } catch {
+    } catch (error) {
+      console.error('[teams.list]', safeErrorMessage(error))
       response.status(503).json({ message: 'ยังไม่สามารถโหลดรายชื่อทีมได้' })
     }
   })
@@ -43,6 +44,7 @@ export function createApp(repository: TeamRepository) {
       const application = await repository.createTeam(validation.data)
       response.status(201).json({ application })
     } catch (error) {
+      console.error('[teams.create]', safeErrorMessage(error))
       if (error instanceof DuplicateTeamError) {
         response.status(409).json({ message: 'ชื่อทีมนี้สมัครไว้แล้ว กรุณาตรวจสอบที่หน้าทีมที่สมัคร' })
         return
@@ -56,4 +58,8 @@ export function createApp(repository: TeamRepository) {
   })
 
   return app
+}
+
+function safeErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : 'unknown error'
 }
