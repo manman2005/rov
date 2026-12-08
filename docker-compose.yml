@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: crru-rov-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: rov_championship
+      POSTGRES_USER: rov_user
+      POSTGRES_PASSWORD: rov_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - rov-postgres-data:/var/lib/postgresql/data
+
+volumes:
+  rov-postgres-data:
