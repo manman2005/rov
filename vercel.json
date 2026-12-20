@@ -12,6 +12,10 @@
     {
       "source": "/organizers",
       "destination": "/"
+    },
+    {
+      "source": "/admin",
+      "destination": "/"
     }
   ]
 }
