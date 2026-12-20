@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { Pool } from 'pg'
 import { normalizeTeamName } from './validation.js'
-import type { TeamRepository, TeamSummary } from './types.js'
+import type { AdminRepository, TeamSummary } from './types.js'
 
 export class DuplicateTeamError extends Error {
   constructor() {
@@ -21,7 +21,7 @@ function applicationCode(): string {
   return `CRRU27-${randomBytes(3).toString('hex').toUpperCase()}`
 }
 
-export function createPostgresRepository(connectionString: string): TeamRepository {
+export function createPostgresRepository(connectionString: string): AdminRepository {
   const pool = new Pool({ connectionString, max: 1, connectionTimeoutMillis: 10000 })
 
   return {
@@ -106,6 +106,139 @@ export function createPostgresRepository(connectionString: string): TeamReposito
       }
     },
 
+    async listAdminTeams(search, status) {
+      const searchValue = `%${search.trim()}%`
+      const result = await pool.query(
+        `SELECT
+          t.id::text AS id,
+          t.application_code AS "applicationCode",
+          t.team_name AS "teamName",
+          t.team_type AS "teamType",
+          t.institution,
+          t.education_level AS "educationLevel",
+          t.status,
+          COUNT(tm.id)::int AS "memberCount",
+          t.created_at AS "createdAt"
+        FROM teams t
+        LEFT JOIN team_members tm ON tm.team_id = t.id
+        WHERE ($1 = '' OR t.team_name ILIKE $2 OR t.institution ILIKE $2 OR t.application_code ILIKE $2)
+          AND ($3 = 'all' OR t.status = $3)
+        GROUP BY t.id
+        ORDER BY t.created_at DESC`,
+        [search.trim(), searchValue, status],
+      )
+      return result.rows.map((team) => ({
+        ...team,
+        memberCount: Number(team.memberCount),
+        createdAt: new Date(team.createdAt).toISOString(),
+      }))
+    },
+
+    async getAdminTeam(id) {
+      const teamResult = await pool.query(
+        `SELECT
+          id::text AS id,
+          application_code AS "applicationCode",
+          team_name AS "teamName",
+          team_type AS "teamType",
+          institution,
+          education_level AS "educationLevel",
+          status,
+          6 AS "memberCount",
+          created_at AS "createdAt",
+          coach_name AS "coachName",
+          coach_email AS "coachEmail",
+          coach_phone AS "coachPhone"
+        FROM teams
+        WHERE id = $1`,
+        [id],
+      )
+      if (teamResult.rows.length === 0) return null
+
+      const membersResult = await pool.query(
+        `SELECT
+          member_type AS "memberType",
+          slot,
+          full_name AS "fullName",
+          student_id AS "studentId",
+          email,
+          phone
+        FROM team_members
+        WHERE team_id = $1
+        ORDER BY member_type, slot`,
+        [id],
+      )
+      const team = teamResult.rows[0]
+      return {
+        id: team.id,
+        applicationCode: team.applicationCode,
+        teamName: team.teamName,
+        teamType: team.teamType,
+        institution: team.institution,
+        educationLevel: team.educationLevel,
+        status: team.status,
+        memberCount: Number(team.memberCount),
+        createdAt: new Date(team.createdAt).toISOString(),
+        coach: {
+          fullName: team.coachName,
+          email: team.coachEmail,
+          phone: team.coachPhone,
+        },
+        members: membersResult.rows,
+      }
+    },
+
+    async updateTeamStatus(id, status) {
+      const result = await pool.query(`UPDATE teams SET status = $1 WHERE id = $2 RETURNING id::text AS id`, [status, id])
+      if (result.rows.length === 0) return null
+      const teams = await this.listAdminTeams('', 'all')
+      return teams.find((team) => team.id === id) ?? null
+    },
+
+    async exportTeamsCsv() {
+      const result = await pool.query(
+        `SELECT
+          t.application_code AS "applicationCode",
+          t.team_name AS "teamName",
+          t.team_type AS "teamType",
+          t.institution,
+          t.education_level AS "educationLevel",
+          t.status,
+          tm.member_type AS "memberType",
+          tm.slot,
+          tm.full_name AS "fullName",
+          tm.student_id AS "studentId",
+          tm.email,
+          tm.phone
+        FROM teams t
+        LEFT JOIN team_members tm ON tm.team_id = t.id
+        ORDER BY t.created_at DESC, tm.member_type, tm.slot`,
+      )
+      const headers = ['applicationCode', 'teamName', 'teamType', 'institution', 'educationLevel', 'status', 'memberType', 'slot', 'fullName', 'studentId', 'email', 'phone']
+      return [headers, ...result.rows.map((row) => headers.map((header) => row[header] ?? ''))].map((row) => row.map(csvCell).join(',')).join('\n')
+    },
+
+    async listOrganizers() {
+      const result = await pool.query(
+        `SELECT id, group_name AS "groupName", full_name AS "fullName", student_id AS "studentId", role, photo_url AS "photoUrl", sort_order AS "sortOrder"
+        FROM organizers
+        ORDER BY sort_order`,
+      )
+      return result.rows
+    },
+
+    async updateOrganizer(id, input) {
+      const result = await pool.query(
+        `UPDATE organizers
+        SET full_name = $1, role = $2, photo_url = $3, updated_at = NOW()
+        WHERE id = $4
+        RETURNING id, group_name AS "groupName", full_name AS "fullName", student_id AS "studentId", role, photo_url AS "photoUrl", sort_order AS "sortOrder"`,
+        [input.fullName, input.role, input.photoUrl, id],
+      )
+      if (result.rows.length === 0) throw new Error('ORGANIZER_NOT_FOUND')
+      return result.rows[0]
+    },
+
     async listTeams() {
       const result = await pool.query<TeamSummary>(
         `SELECT
@@ -125,6 +258,10 @@ export function createPostgresRepository(connectionString: string): TeamReposito
       }))
     },
   }
+}
+
+function csvCell(value: unknown): string {
+  return `"${String(value ?? '').replaceAll('"', '""')}"`
 }
 
 function isUniqueViolation(error: unknown): boolean {

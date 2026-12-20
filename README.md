@@ -114,3 +114,53 @@ git push -u origin main
 - เปิด Supabase **Table Editor** ตรวจว่าข้อมูลทีมและสมาชิกถูกบันทึก
 
 ถ้าเปิดหน้าเว็บได้แต่สมัครไม่ได้ ให้ตรวจ 3 จุดตามลำดับ: `DATABASE_URL` ใช้ Transaction pooler, Vercel redeploy หลังเพิ่ม env และ Supabase รัน `server/schema.sql` แล้ว
+
+## หลังบ้านผู้จัด `/admin`
+
+หลังบ้านใช้ Supabase Auth และจำกัดสิทธิ์ด้วยอีเมลใน `ADMIN_EMAILS`
+
+### Supabase
+
+1. เปิด **SQL Editor** แล้วรัน `server/migrations/003_organizers.sql`
+2. ไปที่ **Authentication → Users → Add user** สร้างบัญชีอีเมลผู้จัด
+3. ตั้งค่า **Authentication → URL Configuration → Site URL** เป็น URL เว็บจริง เช่น `https://rov-seven.vercel.app`
+4. เปิด **Storage → New bucket** สร้าง bucket ชื่อ `organizer-photos` และตั้งเป็น Public
+5. ถ้าจะให้ upload รูปได้ ให้สร้าง policy ที่จำกัดอีเมลผู้จัดจริงของคุณ ตัวอย่างนี้ต้องแทนที่อีเมลก่อนรัน:
+
+```sql
+create policy "admin can upload organizer photos"
+on storage.objects for insert to authenticated
+with check (
+  bucket_id = 'organizer-photos'
+  and (auth.jwt() ->> 'email') = 'organizer@example.com'
+);
+
+create policy "admin can update organizer photos"
+on storage.objects for update to authenticated
+using (
+  bucket_id = 'organizer-photos'
+  and (auth.jwt() ->> 'email') = 'organizer@example.com'
+);
+```
+
+### Vercel Environment Variables
+
+เพิ่มใน Project → Settings → Environment Variables:
+
+| Key | ใช้ที่ไหน | ค่า |
+| --- | --- | --- |
+| `SUPABASE_URL` | API server | Supabase Project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | API server | Supabase service role key; ห้ามใช้ `VITE_` และห้ามเปิดเผยใน browser |
+| `ADMIN_EMAILS` | API server | อีเมลผู้จัดคั่นด้วย comma เช่น `organizer@example.com` |
+| `VITE_SUPABASE_URL` | frontend | Supabase Project URL |
+| `VITE_SUPABASE_ANON_KEY` | frontend | Supabase anon/public key |
+
+เลือก `Production` และ `Preview` ให้ตรงกับ deployment ที่ต้องการ แล้ว Redeploy หลังแก้ env
+
+เปิดหลังบ้านที่:
+
+```text
+https://rov-seven.vercel.app/admin
+```
+
+ฟีเจอร์ที่มี: ดู/ค้นหา/กรองใบสมัคร, เปิดสมาชิก, อนุมัติ/ปฏิเสธ, export CSV และแก้ชื่อ/บทบาท/รูปผู้จัดทำ

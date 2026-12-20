@@ -1,10 +1,10 @@
 import cors from 'cors'
 import express from 'express'
 import { DuplicateTeamError, TeamCapacityError } from './db.js'
-import type { TeamRepository } from './types.js'
+import type { OrganizerRepository, TeamRepository } from './types.js'
 import { validateTeamApplication } from './validation.js'
 
-export function createApp(repository: TeamRepository) {
+export function createApp(repository: TeamRepository & Partial<OrganizerRepository>) {
   const app = express()
   app.disable('x-powered-by')
   const allowedOrigin = process.env.CORS_ORIGIN ?? 'http://localhost:5173'
@@ -30,6 +30,20 @@ export function createApp(repository: TeamRepository) {
     } catch (error) {
       console.error('[teams.list]', safeErrorMessage(error))
       response.status(503).json({ message: 'ยังไม่สามารถโหลดรายชื่อทีมได้' })
+    }
+  })
+
+  app.get('/api/organizers', async (_request, response) => {
+    if (!repository.listOrganizers) {
+      response.status(503).json({ message: 'ยังไม่พร้อมโหลดรายชื่อผู้จัดทำ' })
+      return
+    }
+    try {
+      const organizers = await repository.listOrganizers()
+      response.json({ organizers })
+    } catch (error) {
+      console.error('[organizers.list]', safeErrorMessage(error))
+      response.status(503).json({ message: 'ยังไม่สามารถโหลดรายชื่อผู้จัดทำได้' })
     }
   })
 

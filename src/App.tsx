@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { RovArenaSection } from './components/RovArenaSection'
 import './App.css'
+import AdminPage from './AdminPage.js'
 
 type Member = { fullName: string; studentId: string; email: string; phone: string }
 type Team = { applicationCode: string; teamName: string; teamType: 'school' | 'independent'; institution: string; educationLevel: 'upper-secondary' | 'vocational'; status: string; createdAt: string }
@@ -27,7 +28,7 @@ const initialForm = (): FormState => ({ teamName: '', teamType: 'school', instit
 const navItems = [['home', 'หน้าหลัก'], ['arena', 'สนามรบ 5v5'], ['rules', 'ระเบียบและกติกา'], ['scoring', 'การนับคะแนน'], ['sponsors', 'ผู้สนับสนุน'], ['teams', 'ทีมที่สมัคร'], ['organizers', 'คณะผู้จัดทำ']] as const
 const starterPositionHints = ['DARK SLAYER (DSL)', 'JUNGLE (ป่า)', 'MID LANE (กลาง)', 'ABYSSAL DRAGON (ADL)', 'SUPPORT / ROAM'] as const
 
-type OrganizerPerson = { id: string; name: string; studentId: string; role?: string }
+type OrganizerPerson = { id: string; name: string; studentId: string; role?: string; photoUrl?: string | null }
 type OrganizerGroup = { title: string; eyebrow: string; people: OrganizerPerson[] }
 
 const organizerGroups: OrganizerGroup[] = [
@@ -139,6 +140,7 @@ function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+  if (path === '/admin') return <AdminPage onHome={() => navigate('/')} />
   return path === '/organizers' ? <OrganizersPage onHome={() => navigate('/')} /> : <HomePage onOrganizers={() => navigate('/organizers')} />
 }
 
@@ -154,6 +156,15 @@ function OrganizersPage({ onHome }: { onHome: () => void }) {
     }
   })
   const [photoError, setPhotoError] = useState('')
+  const [directory, setDirectory] = useState(organizerGroups)
+
+  useEffect(() => {
+    fetch('/api/organizers').then(async (response) => {
+      if (!response.ok) throw new Error('organizers-offline')
+      const data = await response.json() as { organizers: Array<{ id: string; fullName: string; role: string | null; photoUrl: string | null }> }
+      setDirectory(organizerGroups.map((group) => ({ ...group, people: group.people.map((person) => { const remote = data.organizers.find((item) => item.id === person.id); return remote ? { ...person, name: remote.fullName, role: remote.role ?? undefined, photoUrl: remote.photoUrl } : person }) })))
+    }).catch(() => setDirectory(organizerGroups))
+  }, [])
 
   const addPhoto = (personId: string, file: File | undefined) => {
     if (!file) return
@@ -198,8 +209,8 @@ function OrganizersPage({ onHome }: { onHome: () => void }) {
       <button className="organizer-back" onClick={onHome}><ArrowLeft size={17} /> กลับหน้าหลัก</button>
     </header>
     <main>
-      <section className="organizer-hero"><span className="eyebrow"><span className="live-dot" /> THE PEOPLE BEHIND THE MATCH</span><h1>คณะผู้จัดทำ<br /><em>CRRU 2027</em></h1><p>ทีมงานเบื้องหลังการแข่งขัน ผู้ดูแลทุกจังหวะตั้งแต่การรับสมัครจนถึงเสียงสุดท้ายในสนาม</p><div className="organizer-hero-meta"><span>TEAM DIRECTORY</span><b>{organizerGroups.reduce((total, group) => total + group.people.length, 0)} MEMBERS</b></div></section>
-      <section className="organizer-directory" aria-label="รายชื่อคณะผู้จัดทำ">{organizerGroups.map((group) => <section className="organizer-group" key={group.title}><div className="organizer-group-heading"><span className="section-number">{group.eyebrow}</span><h2>{group.title}</h2><span>{String(group.people.length).padStart(2, '0')} PEOPLE</span></div><div className="organizer-people-grid">{group.people.map((person) => <article className="organizer-person-card" key={person.id}><div className="organizer-photo-wrap"><label className="organizer-photo" htmlFor={`photo-${person.id}`}>{photos[person.id] ? <img src={photos[person.id]} alt={`รูปของ ${person.name}`} /> : <span><ImagePlus size={23} /><b>เพิ่มรูป</b><small>JPG / PNG / WEBP</small></span>}<input id={`photo-${person.id}`} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => addPhoto(person.id, event.target.files?.[0])} /></label>{photos[person.id] && <button className="remove-photo" type="button" onClick={() => removePhoto(person.id)}>ลบรูป</button>}</div><div className="organizer-person-copy"><span className="organizer-person-index">{person.id.split('-').pop()?.toUpperCase()}</span><h3>{person.name}</h3><p>{person.role ?? group.title}</p><small>รหัส {person.studentId}</small></div></article>)}</div></section>)}</section>
+      <section className="organizer-hero"><span className="eyebrow"><span className="live-dot" /> THE PEOPLE BEHIND THE MATCH</span><h1>คณะผู้จัดทำ<br /><em>CRRU 2027</em></h1><p>ทีมงานเบื้องหลังการแข่งขัน ผู้ดูแลทุกจังหวะตั้งแต่การรับสมัครจนถึงเสียงสุดท้ายในสนาม</p><div className="organizer-hero-meta"><span>TEAM DIRECTORY</span><b>{directory.reduce((total, group) => total + group.people.length, 0)} MEMBERS</b></div></section>
+      <section className="organizer-directory" aria-label="รายชื่อคณะผู้จัดทำ">{directory.map((group) => <section className="organizer-group" key={group.title}><div className="organizer-group-heading"><span className="section-number">{group.eyebrow}</span><h2>{group.title}</h2><span>{String(group.people.length).padStart(2, '0')} PEOPLE</span></div><div className="organizer-people-grid">{group.people.map((person) => <article className="organizer-person-card" key={person.id}><div className="organizer-photo-wrap"><label className="organizer-photo" htmlFor={`photo-${person.id}`}>{photos[person.id] || person.photoUrl ? <img src={photos[person.id] || person.photoUrl || ''} alt={`รูปของ ${person.name}`} /> : <span><ImagePlus size={23} /><b>เพิ่มรูป</b><small>JPG / PNG / WEBP</small></span>}<input id={`photo-${person.id}`} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => addPhoto(person.id, event.target.files?.[0])} /></label>{photos[person.id] && <button className="remove-photo" type="button" onClick={() => removePhoto(person.id)}>ลบรูป</button>}</div><div className="organizer-person-copy"><span className="organizer-person-index">{person.id.split('-').pop()?.toUpperCase()}</span><h3>{person.name}</h3><p>{person.role ?? group.title}</p><small>รหัส {person.studentId}</small></div></article>)}</div></section>)}</section>
       {photoError && <p className="photo-error" role="alert">{photoError}</p>}
       <p className="photo-note"><ImagePlus size={16} /> รูปที่เพิ่มจะเก็บไว้ใน browser เครื่องนี้เท่านั้น ยังไม่ถูกอัปโหลดขึ้น server</p>
     </main>
