@@ -17,7 +17,6 @@ import {
 } from 'lucide-react'
 import { RovArenaSection } from './components/RovArenaSection'
 import './App.css'
-import AdminPage from './AdminPage.js'
 
 type Member = { fullName: string; studentId: string; email: string; phone: string }
 type Team = { applicationCode: string; teamName: string; teamType: 'school' | 'independent'; institution: string; educationLevel: 'upper-secondary' | 'vocational'; status: string; createdAt: string }
@@ -140,7 +139,6 @@ function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  if (path === '/admin') return <AdminPage onHome={() => navigate('/')} />
   return path === '/organizers' ? <OrganizersPage onHome={() => navigate('/')} /> : <HomePage onOrganizers={() => navigate('/organizers')} />
 }
 
