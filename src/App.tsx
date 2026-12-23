@@ -7,6 +7,7 @@ import {
   ClipboardList,
   ExternalLink,
   Info,
+  Images,
   Menu,
   ShieldCheck,
   Swords,
@@ -23,7 +24,7 @@ type FormState = { teamName: string; teamType: 'school' | 'independent'; institu
 
 const blankMember = (): Member => ({ fullName: '', studentId: '', email: '', phone: '' })
 const initialForm = (): FormState => ({ teamName: '', teamType: 'school', institution: '', educationLevel: 'upper-secondary', coach: blankMember(), starters: Array.from({ length: 5 }, blankMember), substitute: blankMember() })
-const navItems = [['home', 'หน้าหลัก'], ['arena', 'สนามรบ 5v5'], ['rules', 'ระเบียบและกติกา'], ['scoring', 'การนับคะแนน'], ['sponsors', 'ผู้สนับสนุน'], ['teams', 'ทีมที่สมัคร'], ['organizers', 'คณะผู้จัดทำ']] as const
+const navItems = [['home', 'หน้าหลัก'], ['arena', 'สนามรบ 5v5'], ['rules', 'ระเบียบและกติกา'], ['scoring', 'การนับคะแนน'], ['sponsors', 'ผู้สนับสนุน'], ['teams', 'ทีมที่สมัคร'], ['organizers', 'คณะผู้จัดทำ'], ['gallery', 'แกลลอรี่']] as const
 const starterPositionHints = ['DARK SLAYER (DSL)', 'JUNGLE (ป่า)', 'MID LANE (กลาง)', 'ABYSSAL DRAGON (ADL)', 'SUPPORT / ROAM'] as const
 
 type OrganizerPerson = { id: string; name: string; studentId: string; role?: string; photoUrl?: string | null }
@@ -37,7 +38,7 @@ const organizerGroups: OrganizerGroup[] = [
   { eyebrow: 'EXECUTIVE TEAM', title: 'ฝ่ายบริหารการแข่งขัน', people: [{ id: 'executive-chair', name: 'นาย ณัฐวุฒน์ จันแปงเงิน', studentId: '691513011', role: 'ประธานจัดการแข่งขัน' }, { id: 'executive-vice', name: 'นาย พีรวิชญ์ คิริรัตน์', studentId: '691513010', role: 'รองประธานจัดการแข่งขัน' }, { id: 'executive-secretary', name: 'นาย วุฒินันท์ วงค์เรือน', studentId: '691513002', role: 'เลขานุการจัดการแข่งขัน' }] },
 ]
 
-function HomePage({ onOrganizers }: { onOrganizers: () => void }) {
+function HomePage({ onOrganizers, onGallery }: { onOrganizers: () => void; onGallery: () => void }) {
   const [active, setActive] = useState('home')
   const [menuOpen, setMenuOpen] = useState(false)
   const [teams, setTeams] = useState<Team[]>([])
@@ -86,7 +87,7 @@ function HomePage({ onOrganizers }: { onOrganizers: () => void }) {
     <header className="site-header">
       <button className="brand" onClick={() => scrollTo('home')} aria-label="กลับหน้าหลัก"><img className="brand-logo" src="/crru-logo.png" alt="มหาวิทยาลัยราชภัฏเชียงราย" /></button>
       <button className="mobile-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'ปิดเมนู' : 'เปิดเมนู'} aria-expanded={menuOpen}>{menuOpen ? <X /> : <Menu />}</button>
-      <nav className={menuOpen ? 'main-nav is-open' : 'main-nav'} aria-label="เมนูหลัก">{navItems.map(([id, label]) => <button key={id} className={active === id ? 'nav-link is-active' : 'nav-link'} onClick={() => id === 'organizers' ? onOrganizers() : scrollTo(id)}>{label}</button>)}<button className="nav-apply" onClick={() => scrollTo('apply')}>สมัครแข่ง <ArrowRight size={16} /></button></nav>
+      <nav className={menuOpen ? 'main-nav is-open' : 'main-nav'} aria-label="เมนูหลัก">{navItems.map(([id, label]) => <button key={id} className={active === id ? 'nav-link is-active' : 'nav-link'} onClick={() => id === 'organizers' ? onOrganizers() : id === 'gallery' ? onGallery() : scrollTo(id)}>{label}</button>)}<button className="nav-apply" onClick={() => scrollTo('apply')}>สมัครแข่ง <ArrowRight size={16} /></button></nav>
     </header>
 
     <main>
@@ -138,7 +139,23 @@ function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  return path === '/organizers' ? <OrganizersPage onHome={() => navigate('/')} /> : <HomePage onOrganizers={() => navigate('/organizers')} />
+  if (path === '/organizers') return <OrganizersPage onHome={() => navigate('/')} />
+  if (path === '/gallery') return <GalleryPage onHome={() => navigate('/')} />
+  return <HomePage onOrganizers={() => navigate('/organizers')} onGallery={() => navigate('/gallery')} />
+}
+
+function GalleryPage({ onHome }: { onHome: () => void }) {
+  return <div className="gallery-page site-shell">
+    <header className="site-header organizer-page-header">
+      <button className="brand" onClick={onHome} aria-label="กลับหน้าหลัก"><img className="brand-logo" src="/crru-logo.png" alt="มหาวิทยาลัยราชภัฏเชียงราย" /></button>
+      <button className="organizer-back" onClick={onHome}><ArrowLeft size={17} /> กลับหน้าหลัก</button>
+    </header>
+    <main>
+      <section className="gallery-hero"><span className="eyebrow"><span className="live-dot" /> EVENT GALLERY / 2027</span><h1>แกลลอรี่<br /><em>CRRU 2027</em></h1><p>ภาพบรรยากาศการแข่งขันและช่วงเวลาสำคัญของ CRRU 2027 E-Sport Championship : RoV</p></section>
+      <section className="gallery-content" aria-label="แกลลอรี่การแข่งขัน"><div className="gallery-empty"><div className="gallery-empty-icon"><Images size={30} /></div><span className="eyebrow">EVENT MOMENTS / COMING SOON</span><h2>ยังไม่มีรูปภาพกิจกรรม</h2><p>รูปบรรยากาศการแข่งขันจะถูกนำมาแสดงในหน้านี้หลังจบงาน</p></div></section>
+    </main>
+    <footer><div className="brand"><img className="brand-logo" src="/crru-logo.png" alt="มหาวิทยาลัยราชภัฏเชียงราย" /></div><span>Built for the next generation of players.</span><span>© 2027 CRRU E-Sport Championship</span></footer>
+  </div>
 }
 
 function OrganizersPage({ onHome }: { onHome: () => void }) {

@@ -1717,6 +1717,115 @@ footer .brand-logo {
   width: 164px;
 }
 
+/* Event Gallery Page */
+.gallery-page {
+  min-height: 100vh;
+}
+
+.gallery-hero {
+  position: relative;
+  padding: 84px clamp(20px, 8vw, 140px) 70px;
+  background: radial-gradient(circle at 78% 30%, rgba(255, 90, 31, 0.18) 0%, transparent 48%);
+  border-bottom: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.gallery-hero::after {
+  content: 'MOMENTS // 2027';
+  position: absolute;
+  right: 6vw;
+  bottom: 42px;
+  color: rgba(255, 90, 31, 0.2);
+  font-family: var(--font-display);
+  font-size: clamp(22px, 3.8vw, 52px);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  transform: rotate(-6deg);
+}
+
+.gallery-hero h1 {
+  position: relative;
+  z-index: 1;
+  margin: 20px 0;
+  color: #ffffff;
+  font-size: clamp(46px, 6.8vw, 88px);
+  line-height: 0.98;
+}
+
+.gallery-hero p {
+  position: relative;
+  z-index: 1;
+  max-width: 560px;
+  color: var(--ink-dim);
+  line-height: 1.8;
+}
+
+.gallery-content {
+  display: grid;
+  min-height: 430px;
+  place-items: center;
+  padding: 70px clamp(20px, 8vw, 140px) 110px;
+}
+
+.gallery-empty {
+  width: min(620px, 100%);
+  padding: 48px 32px;
+  text-align: center;
+  background: rgba(20, 23, 28, 0.84);
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--orange-bright);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.24);
+}
+
+.gallery-empty-icon {
+  display: grid;
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 24px;
+  place-items: center;
+  color: var(--orange-bright);
+  background: rgba(255, 90, 31, 0.1);
+  border: 1px solid rgba(255, 90, 31, 0.35);
+  border-radius: 50%;
+}
+
+.gallery-empty h2 {
+  margin: 18px 0 10px;
+  color: #ffffff;
+  font-size: clamp(24px, 4vw, 34px);
+}
+
+.gallery-empty p {
+  margin: 0;
+  color: var(--ink-dim);
+  line-height: 1.8;
+}
+
+@media (max-width: 640px) {
+  .gallery-hero {
+    padding: 60px 20px 45px;
+  }
+
+  .gallery-hero::after {
+    right: -12px;
+    bottom: 24px;
+    font-size: 20px;
+  }
+
+  .gallery-hero h1 {
+    font-size: 46px;
+  }
+
+  .gallery-content {
+    min-height: 360px;
+    padding: 48px 20px 76px;
+  }
+
+  .gallery-empty {
+    padding: 38px 20px;
+  }
+}
+
 /* Organizers Directory Page */
 .organizer-page {
   min-height: 100vh;

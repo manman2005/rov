@@ -12,6 +12,10 @@
     {
       "source": "/organizers",
       "destination": "/"
+    },
+    {
+      "source": "/gallery",
+      "destination": "/"
     }
   ]
 }
