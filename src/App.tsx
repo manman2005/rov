@@ -6,7 +6,6 @@ import {
   ChevronDown,
   ClipboardList,
   ExternalLink,
-  ImagePlus,
   Info,
   Menu,
   ShieldCheck,
@@ -142,18 +141,7 @@ function App() {
   return path === '/organizers' ? <OrganizersPage onHome={() => navigate('/')} /> : <HomePage onOrganizers={() => navigate('/organizers')} />
 }
 
-const organizerPhotoStorageKey = 'crru-organizer-photos'
-const acceptedPhotoTypes = ['image/jpeg', 'image/png', 'image/webp']
-
 function OrganizersPage({ onHome }: { onHome: () => void }) {
-  const [photos, setPhotos] = useState<Record<string, string>>(() => {
-    try {
-      return JSON.parse(localStorage.getItem(organizerPhotoStorageKey) ?? '{}') as Record<string, string>
-    } catch {
-      return {}
-    }
-  })
-  const [photoError, setPhotoError] = useState('')
   const [directory, setDirectory] = useState(organizerGroups)
 
   useEffect(() => {
@@ -164,43 +152,6 @@ function OrganizersPage({ onHome }: { onHome: () => void }) {
     }).catch(() => setDirectory(organizerGroups))
   }, [])
 
-  const addPhoto = (personId: string, file: File | undefined) => {
-    if (!file) return
-    if (!acceptedPhotoTypes.includes(file.type)) {
-      setPhotoError('รองรับเฉพาะไฟล์ JPG, PNG หรือ WebP')
-      return
-    }
-    if (file.size > 512 * 1024) {
-      setPhotoError('รูปต้องมีขนาดไม่เกิน 512KB')
-      return
-    }
-
-    const reader = new FileReader()
-    reader.onload = () => {
-      if (typeof reader.result !== 'string') return
-      setPhotos((current) => {
-        const next = { ...current, [personId]: reader.result as string }
-        try {
-          localStorage.setItem(organizerPhotoStorageKey, JSON.stringify(next))
-        } catch {
-          setPhotoError('พื้นที่จัดเก็บรูปใน browser เต็ม กรุณาลบรูปเดิมก่อน')
-        }
-        return next
-      })
-      setPhotoError('')
-    }
-    reader.readAsDataURL(file)
-  }
-
-  const removePhoto = (personId: string) => {
-    setPhotos((current) => {
-      const next = { ...current }
-      delete next[personId]
-      localStorage.setItem(organizerPhotoStorageKey, JSON.stringify(next))
-      return next
-    })
-  }
-
   return <div className="organizer-page site-shell">
     <header className="site-header organizer-page-header">
       <button className="brand" onClick={onHome} aria-label="กลับหน้าหลัก"><img className="brand-logo" src="/crru-logo.png" alt="มหาวิทยาลัยราชภัฏเชียงราย" /></button>
@@ -208,9 +159,7 @@ function OrganizersPage({ onHome }: { onHome: () => void }) {
     </header>
     <main>
       <section className="organizer-hero"><span className="eyebrow"><span className="live-dot" /> THE PEOPLE BEHIND THE MATCH</span><h1>คณะผู้จัดทำ<br /><em>CRRU 2027</em></h1><p>ทีมงานเบื้องหลังการแข่งขัน ผู้ดูแลทุกจังหวะตั้งแต่การรับสมัครจนถึงเสียงสุดท้ายในสนาม</p><div className="organizer-hero-meta"><span>TEAM DIRECTORY</span><b>{directory.reduce((total, group) => total + group.people.length, 0)} MEMBERS</b></div></section>
-      <section className="organizer-directory" aria-label="รายชื่อคณะผู้จัดทำ">{directory.map((group) => <section className="organizer-group" key={group.title}><div className="organizer-group-heading"><span className="section-number">{group.eyebrow}</span><h2>{group.title}</h2><span>{String(group.people.length).padStart(2, '0')} PEOPLE</span></div><div className="organizer-people-grid">{group.people.map((person) => <article className="organizer-person-card" key={person.id}><div className="organizer-photo-wrap"><label className="organizer-photo" htmlFor={`photo-${person.id}`}>{photos[person.id] || person.photoUrl ? <img src={photos[person.id] || person.photoUrl || ''} alt={`รูปของ ${person.name}`} /> : <span><ImagePlus size={23} /><b>เพิ่มรูป</b><small>JPG / PNG / WEBP</small></span>}<input id={`photo-${person.id}`} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => addPhoto(person.id, event.target.files?.[0])} /></label>{photos[person.id] && <button className="remove-photo" type="button" onClick={() => removePhoto(person.id)}>ลบรูป</button>}</div><div className="organizer-person-copy"><span className="organizer-person-index">{person.id.split('-').pop()?.toUpperCase()}</span><h3>{person.name}</h3><p>{person.role ?? group.title}</p><small>รหัส {person.studentId}</small></div></article>)}</div></section>)}</section>
-      {photoError && <p className="photo-error" role="alert">{photoError}</p>}
-      <p className="photo-note"><ImagePlus size={16} /> รูปที่ผู้จัดทำส่งมาจะแสดงบนเว็บไซต์ ส่วนรูปที่เพิ่มเองจากหน้านี้จะเก็บไว้ใน browser เครื่องนี้</p>
+      <section className="organizer-directory" aria-label="รายชื่อคณะผู้จัดทำ">{directory.map((group) => <section className="organizer-group" key={group.title}><div className="organizer-group-heading"><span className="section-number">{group.eyebrow}</span><h2>{group.title}</h2><span>{String(group.people.length).padStart(2, '0')} PEOPLE</span></div><div className="organizer-people-grid">{group.people.map((person) => <article className="organizer-person-card" key={person.id}><div className="organizer-photo-wrap"><div className="organizer-photo">{person.photoUrl ? <img src={person.photoUrl} alt={`รูปของ ${person.name}`} /> : <span><b>ยังไม่มีรูป</b></span>}</div></div><div className="organizer-person-copy"><span className="organizer-person-index">{person.id.split('-').pop()?.toUpperCase()}</span><h3>{person.name}</h3><p>{person.role ?? group.title}</p><small>รหัส {person.studentId}</small></div></article>)}</div></section>)}</section>
     </main>
     <footer><div className="brand"><img className="brand-logo" src="/crru-logo.png" alt="มหาวิทยาลัยราชภัฏเชียงราย" /></div><span>CRRU 2027 E-Sport Championship RoV</span><span>© 2027 CRRU E-Sport Championship</span></footer>
   </div>
