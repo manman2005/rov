@@ -112,7 +112,7 @@
   width: 168px;
   height: auto;
   padding: 5px 10px;
-  background: rgba(246, 247, 250, 0.94);
+  background: transparent;
   border: 1px solid rgba(255, 90, 31, 0.38);
   border-radius: 8px;
   box-shadow: 0 0 18px rgba(255, 90, 31, 0.18);
